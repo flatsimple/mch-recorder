@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "mc1hrec",
+  "version": "1.0.0",
+  "name": "mc1h Recorder",
+  "description": "Records commands, menus, clicks and server messages into a text report.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ir.mc1h.recorder.RecorderClient"]
+  },
+  "mixins": ["mc1hrec.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
