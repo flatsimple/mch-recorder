@@ -27,6 +27,12 @@ jobs:
             javap -v -p "$f" | grep -E 'method=|value=\[?class|String .*(method_|class_)' || true
           done
           cat /tmp/jar/*refmap*.json 2>/dev/null || true
+          game=$(find .gradle "$HOME/.gradle" -name '*.jar' -path '*minecraft*' ! -name '*sources*' | while read -r j; do
+            unzip -l "$j" 2>/dev/null | grep -q 'net/minecraft/client/multiplayer/MultiPlayerGameMode.class' && echo "$j" && break
+          done)
+          echo "named game jar: $game"
+          javap -p -s -classpath "$game" net.minecraft.client.multiplayer.MultiPlayerGameMode | grep -A1 ' handleInventoryMouseClick('
+          javap -p -s -classpath "$game" net.minecraft.network.Connection | grep -A1 -E ' (send|channelRead0)\('
       - uses: actions/upload-artifact@v4
         with:
           name: mc1h-recorder
