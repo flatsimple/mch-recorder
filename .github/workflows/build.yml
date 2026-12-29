@@ -23,7 +23,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mc1h-recorder
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            bamboo/build/libs/*.jar
           if-no-files-found: error
       - name: Publish the jar as a release
         if: github.ref == 'refs/heads/main'
@@ -37,4 +39,12 @@ jobs:
           else
             gh release create "v$version" "$jar" --target "$GITHUB_SHA" \
               --title "mc1h Recorder $version" --notes "Fabric, Minecraft 1.21.11. Needs Fabric API."
+          fi
+          version=$(sed -n 's/^bamboo_version=//p' gradle.properties)
+          jar="bamboo/build/libs/mc1h-bamboo-$version.jar"
+          if gh release view "bamboo-v$version" >/dev/null 2>&1; then
+            gh release upload "bamboo-v$version" "$jar" --clobber
+          else
+            gh release create "bamboo-v$version" "$jar" --target "$GITHUB_SHA" \
+              --title "mc1h Bamboo $version" --notes "Fabric, Minecraft 1.21.11. Needs Fabric API."
           fi

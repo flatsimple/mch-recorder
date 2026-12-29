@@ -1,0 +1,65 @@
+package ir.mc1h.bamboo;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
+
+public final class BambooClient implements ClientModInitializer {
+    static KeyMapping menuKey;
+
+    private final RunLog log = new RunLog();
+    private Settings settings;
+    private Converter converter;
+    private McGame game;
+    private LocalPlayer player;
+
+    @Override
+    public void onInitializeClient() {
+        KeyMapping.Category category =
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath("mc1hbamboo", "main"));
+        menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.mc1hbamboo.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+        settings = new Settings(log);
+
+        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay && converter != null && converter.running()) {
+                String text = ChatFormatting.stripFormatting(message.getString());
+                if (text.contains("Tabdil") || text.contains("Pishniyaz") || text.startsWith("- ")) {
+                    log.add("server: " + text);
+                }
+            }
+        });
+    }
+
+    private void tick(Minecraft client) {
+        if (converter == null) {
+            game = new McGame(client, log, settings);
+            converter = new Converter(game);
+            converter.setAuto(settings.loadAuto());
+        }
+        if (client.player == null || client.gameMode == null) {
+            player = null;
+            converter.reset();
+            return;
+        }
+        if (client.player != player) {
+            player = client.player;
+            converter.reset();
+        }
+        while (menuKey.consumeClick()) {
+            if (client.screen == null) {
+                client.setScreen(new BambooScreen(converter, game, settings, log));
+            }
+        }
+        converter.tick();
+    }
+}

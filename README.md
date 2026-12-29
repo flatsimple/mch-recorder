@@ -20,3 +20,20 @@
 2. Right Shift ← Start recording (کلید از Controls قابل تغییر است).
 3. کارها را انجام بده، منوی سرور را ببند، Right Shift ← Stop recording.
 4. Right Shift ← Copy report. همان متن در `mc1h-recorder/report-*.txt` داخل پوشه‌ی بازی هم ذخیره می‌شود.
+
+# mc1h Bamboo Compressor (پوشه‌ی `bamboo/`)
+
+وقتی اینونتوری پر شد، `/tabdil` را می‌زند، بامبو را Compressed و بعد Essence می‌کند. فقط بامبو.
+
+وضعیت: کامپایل در GitHub Actions؛ منطق با سرور شبیه‌سازی‌شده تست شده؛ داخل بازی هنوز تأیید نشده.
+
+## نصب
+
+`mc1h-bamboo-1.0.0.jar` و Fabric API برای 1.21.11 را در پوشه‌ی `mods` بگذار.
+ماد Recorder را بردار، چون کلید منوی هر دو Right Shift است.
+
+## استفاده
+
+- Right Shift ← `Auto: ON` (کلید از Controls قابل تغییر است؛ وضعیت ذخیره می‌شود).
+- `Convert now` بدون پر بودن اینونتوری تبدیل را اجرا می‌کند.
+- اگر چیزی درست کار نکرد: Right Shift ← `Copy log` و متن را بفرست.
