@@ -21,6 +21,7 @@ public final class BambooClient implements ClientModInitializer {
     private McGame game;
     private LocalPlayer player;
     private Companions companions;
+    private BambooMiner miner;
     private static BambooClient instance;
 
     /** Asked by the Auto Eat mixin: keep it from starting until everything else has stopped. */
@@ -28,6 +29,14 @@ public final class BambooClient implements ClientModInitializer {
         BambooClient self = instance;
         return self != null && self.converter != null
                 && self.companions.holdAutoEat(self.converter.running());
+    }
+
+    /** Called every rendered frame by the mouse mixin. */
+    public static void onFrame() {
+        BambooClient self = instance;
+        if (self != null && self.miner != null) {
+            self.miner.frame();
+        }
     }
 
     @Override
@@ -39,6 +48,11 @@ public final class BambooClient implements ClientModInitializer {
                 "key.mc1hbamboo.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
         settings = new Settings(log);
 
+        ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
+            if (miner != null) {
+                miner.startTick();
+            }
+        });
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (!overlay && converter != null && converter.running()) {
@@ -56,25 +70,30 @@ public final class BambooClient implements ClientModInitializer {
             game = new McGame(client, log, settings, companions);
             converter = new Converter(game);
             converter.setAuto(settings.loadAuto());
+            miner = new BambooMiner(client, log, companions.baritone());
+            miner.setEnabled(settings.loadMiner());
         }
         if (client.player == null || client.gameMode == null) {
             player = null;
             converter.reset();
+            miner.reset();
             companions.reset();
             return;
         }
         if (client.player != player) {
             player = client.player;
             converter.reset();
+            miner.reset();
             companions.reset();
         }
         while (menuKey.consumeClick()) {
             if (client.screen == null) {
-                client.setScreen(new BambooScreen(converter, game, settings, log));
+                client.setScreen(new BambooScreen(converter, miner, game, settings, log));
             }
         }
         companions.beforeConverter(converter.running());
         converter.tick();
-        companions.afterConverter(converter.running());
+        miner.endTick(converter.running() || companions.eating());
+        companions.afterConverter(converter.running(), miner.engaged());
     }
 }

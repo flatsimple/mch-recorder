@@ -29,6 +29,10 @@ final class Companions {
         this.autoEat = new AutoEat(client, log);
     }
 
+    Baritone baritone() {
+        return baritone;
+    }
+
     int stillTicks() {
         return stillTicks;
     }
@@ -70,7 +74,7 @@ final class Companions {
         foodPause = wantsFood;
     }
 
-    void afterConverter(boolean converting) {
+    void afterConverter(boolean converting, boolean mining) {
         boolean needed = converting || foodPause;
         if (needed) {
             resumeDelay = converting ? RESUME_DELAY_TICKS : 0;
@@ -78,6 +82,7 @@ final class Companions {
             resumeDelay--;
             needed = true;
         }
+        needed |= mining;
         if (needed != paused) {
             paused = needed;
             log.add(needed ? "Baritone pause on" : "Baritone pause off");

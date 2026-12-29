@@ -1,8 +1,13 @@
 package ir.mc1h.bamboo;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Pauses Baritone without cancelling its task, the way Baritone's own InventoryPauserProcess does:
@@ -18,6 +23,7 @@ final class Baritone {
     private Object instance;
     private Object pauseProcess;
     private Class<?> api;
+    private Field filterField;
 
     Baritone(RunLog log) {
         this.log = log;
@@ -50,6 +56,82 @@ final class Baritone {
             disable(e);
             return false;
         }
+    }
+
+    /** The blocks of the running mine task, or null when there is none. */
+    Set<Block> mineFilter() {
+        if (!present()) {
+            return null;
+        }
+        try {
+            Object process = part("getMineProcess");
+            if (!(boolean) call("baritone.api.process.IBaritoneProcess", process, "isActive")) {
+                return null;
+            }
+            if (filterField == null) {
+                filterField = fieldOfType(process.getClass(),
+                        Class.forName("baritone.api.utils.BlockOptionalMetaLookup"));
+            }
+            Object lookup = filterField.get(process);
+            if (lookup == null) {
+                return null;
+            }
+            Set<Block> blocks = new HashSet<>();
+            for (Object meta : (List<?>) call("baritone.api.utils.BlockOptionalMetaLookup", lookup, "blocks")) {
+                blocks.add((Block) call("baritone.api.utils.BlockOptionalMeta", meta, "getBlock"));
+            }
+            return blocks;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            disable(e);
+            return null;
+        }
+    }
+
+    /** Still walking a path, i.e. the pause has not taken effect yet. */
+    boolean pathing() {
+        try {
+            return present() && (boolean) call("baritone.api.behavior.IPathingBehavior",
+                    part("getPathingBehavior"), "isPathing");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            disable(e);
+            return false;
+        }
+    }
+
+    /** Drops the inputs Baritone was forcing, such as a left click left over from its own mining. */
+    void clearInputs() {
+        invoke("baritone.api.utils.IInputOverrideHandler", "getInputOverrideHandler", "clearAllKeys");
+    }
+
+    void cancelMine() {
+        invoke("baritone.api.process.IMineProcess", "getMineProcess", "cancel");
+    }
+
+    private void invoke(String type, String getter, String name) {
+        if (!present()) {
+            return;
+        }
+        try {
+            call(type, part(getter), name);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            disable(e);
+        }
+    }
+
+    private Object part(String getter) throws ReflectiveOperationException {
+        Object provider = api.getMethod("getProvider").invoke(null);
+        Object primary = call("baritone.api.IBaritoneProvider", provider, "getPrimaryBaritone");
+        return call("baritone.api.IBaritone", primary, getter);
+    }
+
+    private static Field fieldOfType(Class<?> owner, Class<?> type) throws NoSuchFieldException {
+        for (Field field : owner.getDeclaredFields()) {
+            if (field.getType() == type) {
+                field.setAccessible(true);
+                return field;
+            }
+        }
+        throw new NoSuchFieldException(type.getName() + " in " + owner.getName());
     }
 
     private boolean active(String getter) throws ReflectiveOperationException {

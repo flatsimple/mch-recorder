@@ -2,7 +2,8 @@
   "required": true,
   "package": "ir.mc1h.bamboo.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["AutoEatMixin"],
+  "client": ["AutoEatMixin",
+    "MouseHandlerMixin"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 
-/** The auto on/off switch, kept in config/mc1h-bamboo.txt. */
+/** The on/off switches, kept in config/mc1h-bamboo.txt. */
 final class Settings {
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("mc1h-bamboo.txt");
     private final RunLog log;
@@ -15,17 +15,39 @@ final class Settings {
     }
 
     boolean loadAuto() {
-        try {
-            return Files.exists(file) && Files.readString(file).strip().equals("auto=true");
-        } catch (IOException e) {
-            log.add("cannot read " + file + ": " + e);
-            return false;
-        }
+        return read("auto", false);
+    }
+
+    boolean loadMiner() {
+        return read("miner", true);
     }
 
     void setAuto(boolean auto) {
+        write(auto, loadMiner());
+    }
+
+    void setMiner(boolean miner) {
+        write(loadAuto(), miner);
+    }
+
+    private boolean read(String key, boolean fallback) {
         try {
-            Files.writeString(file, "auto=" + auto + "\n");
+            if (Files.exists(file)) {
+                for (String line : Files.readAllLines(file)) {
+                    if (line.strip().startsWith(key + "=")) {
+                        return line.strip().equals(key + "=true");
+                    }
+                }
+            }
+        } catch (IOException e) {
+            log.add("cannot read " + file + ": " + e);
+        }
+        return fallback;
+    }
+
+    private void write(boolean auto, boolean miner) {
+        try {
+            Files.writeString(file, "auto=" + auto + "\nminer=" + miner + "\n");
         } catch (IOException e) {
             log.add("cannot write " + file + ": " + e);
         }

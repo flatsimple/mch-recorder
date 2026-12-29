@@ -11,14 +11,16 @@ final class BambooScreen extends Screen {
     private static final int WHITE = 0xFFFFFFFF;
 
     private final Converter converter;
+    private final BambooMiner miner;
     private final McGame game;
     private final Settings settings;
     private final RunLog log;
     private String notice = "";
 
-    BambooScreen(Converter converter, McGame game, Settings settings, RunLog log) {
+    BambooScreen(Converter converter, BambooMiner miner, McGame game, Settings settings, RunLog log) {
         super(Component.literal("mc1h Bamboo"));
         this.converter = converter;
+        this.miner = miner;
         this.game = game;
         this.settings = settings;
         this.log = log;
@@ -36,18 +38,25 @@ final class BambooScreen extends Screen {
             rebuildWidgets();
         }).bounds(x, y, BUTTON_WIDTH, 20).build());
 
+        String mining = miner.enabled() ? "Bamboo miner: ON" : "Bamboo miner: OFF";
+        addRenderableWidget(Button.builder(Component.literal(mining), button -> {
+            miner.setEnabled(!miner.enabled());
+            settings.setMiner(miner.enabled());
+            rebuildWidgets();
+        }).bounds(x, y + 24, BUTTON_WIDTH, 20).build());
+
         addRenderableWidget(Button.builder(Component.literal("Convert now"), button -> {
             converter.requestRun();
             onClose();
-        }).bounds(x, y + 24, BUTTON_WIDTH, 20).build());
+        }).bounds(x, y + 48, BUTTON_WIDTH, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Copy log"), button -> {
             minecraft.keyboardHandler.setClipboard(log.text());
             notice = "Log copied";
-        }).bounds(x, y + 48, BUTTON_WIDTH, 20).build());
+        }).bounds(x, y + 72, BUTTON_WIDTH, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Close"), button -> onClose())
-                .bounds(x, y + 72, BUTTON_WIDTH, 20).build());
+                .bounds(x, y + 96, BUTTON_WIDTH, 20).build());
     }
 
     @Override
@@ -59,7 +68,7 @@ final class BambooScreen extends Screen {
                     + " | Essence " + game.essence();
             graphics.drawCenteredString(font, counts, width / 2, height / 2 - 54, WHITE);
         }
-        graphics.drawCenteredString(font, notice, width / 2, height / 2 + 58, WHITE);
+        graphics.drawCenteredString(font, notice, width / 2, height / 2 + 82, WHITE);
     }
 
     @Override
