@@ -20,9 +20,19 @@ public final class BambooClient implements ClientModInitializer {
     private Converter converter;
     private McGame game;
     private LocalPlayer player;
+    private Companions companions;
+    private static BambooClient instance;
+
+    /** Asked by the Auto Eat mixin: keep it from starting until everything else has stopped. */
+    public static boolean holdAutoEat() {
+        BambooClient self = instance;
+        return self != null && self.converter != null
+                && self.companions.holdAutoEat(self.converter.running());
+    }
 
     @Override
     public void onInitializeClient() {
+        instance = this;
         KeyMapping.Category category =
                 KeyMapping.Category.register(Identifier.fromNamespaceAndPath("mc1hbamboo", "main"));
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -42,24 +52,29 @@ public final class BambooClient implements ClientModInitializer {
 
     private void tick(Minecraft client) {
         if (converter == null) {
-            game = new McGame(client, log, settings);
+            companions = new Companions(client, log);
+            game = new McGame(client, log, settings, companions);
             converter = new Converter(game);
             converter.setAuto(settings.loadAuto());
         }
         if (client.player == null || client.gameMode == null) {
             player = null;
             converter.reset();
+            companions.reset();
             return;
         }
         if (client.player != player) {
             player = client.player;
             converter.reset();
+            companions.reset();
         }
         while (menuKey.consumeClick()) {
             if (client.screen == null) {
                 client.setScreen(new BambooScreen(converter, game, settings, log));
             }
         }
+        companions.beforeConverter(converter.running());
         converter.tick();
+        companions.afterConverter(converter.running());
     }
 }

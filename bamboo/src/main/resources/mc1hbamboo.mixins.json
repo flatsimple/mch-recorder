@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "ir.mc1h.bamboo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["AutoEatMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

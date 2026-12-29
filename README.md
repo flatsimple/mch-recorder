@@ -29,7 +29,7 @@
 
 ## نصب
 
-`mc1h-bamboo-1.0.0.jar` و Fabric API برای 1.21.11 را در پوشه‌ی `mods` بگذار.
+`mc1h-bamboo-1.1.0.jar` و Fabric API برای 1.21.11 را در پوشه‌ی `mods` بگذار.
 ماد Recorder را بردار، چون کلید منوی هر دو Right Shift است.
 
 ## استفاده
@@ -37,3 +37,9 @@
 - Right Shift ← `Auto: ON` (کلید از Controls قابل تغییر است؛ وضعیت ذخیره می‌شود).
 - `Convert now` بدون پر بودن اینونتوری تبدیل را اجرا می‌کند.
 - اگر چیزی درست کار نکرد: Right Shift ← `Copy log` و متن را بفرست.
+
+## همراه با Baritone و Pameska (نسخه‌ی 1.1.0)
+
+- قبل از باز کردن منو، Baritone را pause می‌کند (بدون cancel)، صبر می‌کند بازیکن بایستد، و بعد از تمام شدن resume می‌کند.
+- وقتی Auto Eat در Pameska می‌خواهد غذا بخورد، Baritone تا پایان غذا خوردن pause می‌شود.
+- با baritone-meteor 1.21.11 و pameska-client 3.2 بررسی شده است.

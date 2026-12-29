@@ -7,6 +7,12 @@ final class Converter {
     interface Game {
         boolean screenOpen();
 
+        /** Ticks the player has stood still and stopped breaking blocks. */
+        int stillTicks();
+
+        /** Auto Eat is eating or about to. */
+        boolean eating();
+
         /** Title of the open server menu, or null when none is open. */
         String menuTitle();
 
@@ -37,7 +43,7 @@ final class Converter {
         void autoDisabled();
     }
 
-    private enum State { IDLE, WAIT_MAIN, WAIT_COMPRESSOR, NEXT, WAIT_RESULT }
+    private enum State { IDLE, WAIT_STILL, WAIT_MAIN, WAIT_COMPRESSOR, NEXT, WAIT_RESULT }
 
     private enum Stage {
         COMPRESS(COMPRESSED_ID, RAW_PER_COMPRESSED),
@@ -53,6 +59,9 @@ final class Converter {
     }
 
     static final int SETTLE_TICKS = 5;
+    /** The server kicks for inventory use while moving or mining, so wait this long after stopping. */
+    static final int STILL_TICKS = 12;
+    static final int STILL_TIMEOUT_TICKS = 200;
     static final int MENU_TIMEOUT_TICKS = 80;
     static final int RESULT_TIMEOUT_TICKS = 30;
     static final int COOLDOWN_TICKS = 100;
@@ -110,6 +119,7 @@ final class Converter {
         ticks++;
         switch (state) {
             case IDLE -> idle();
+            case WAIT_STILL -> waitStill();
             case WAIT_MAIN -> waitMain();
             case WAIT_COMPRESSOR -> waitCompressor();
             case NEXT -> next();
@@ -124,7 +134,7 @@ final class Converter {
                 return;
             }
         }
-        if (game.screenOpen()) {
+        if (game.screenOpen() || game.eating()) {
             return;
         }
         boolean convertible = nextStage() != null;
@@ -148,14 +158,23 @@ final class Converter {
         stage = null;
         essenceAtStart = game.essence();
         game.log("run start (" + why + ") " + counts());
-        game.message("Converting...");
-        game.runExchangeCommand();
-        enter(State.WAIT_MAIN);
+        game.message("Pausing, then converting...");
+        enter(State.WAIT_STILL);
+    }
+
+    private void waitStill() {
+        if (!game.screenOpen() && game.stillTicks() >= STILL_TICKS) {
+            game.log("standing still, sending /" + COMMAND);
+            game.runExchangeCommand();
+            enter(State.WAIT_MAIN);
+        } else if (ticks > STILL_TIMEOUT_TICKS) {
+            fail("could not stand still");
+        }
     }
 
     private void waitMain() {
         int slot = MAIN_TITLE.equals(game.menuTitle()) ? game.findCompressButton() : -1;
-        if (slot < 0) {
+        if (slot < 0 || game.stillTicks() < STILL_TICKS) {
             stableTicks = 0;
             if (ticks > MENU_TIMEOUT_TICKS) {
                 fail("main menu or Compress button not found");
@@ -168,7 +187,8 @@ final class Converter {
     }
 
     private void waitCompressor() {
-        boolean ready = COMPRESSOR_TITLE.equals(game.menuTitle()) && game.findRecipe(COMPRESSED_ID) >= 0;
+        boolean ready = COMPRESSOR_TITLE.equals(game.menuTitle()) && game.findRecipe(COMPRESSED_ID) >= 0
+                && game.stillTicks() >= STILL_TICKS;
         if (!ready) {
             stableTicks = 0;
             if (ticks > MENU_TIMEOUT_TICKS) {
@@ -182,6 +202,13 @@ final class Converter {
     private void next() {
         if (!COMPRESSOR_TITLE.equals(game.menuTitle())) {
             cancel("menu was closed");
+            return;
+        }
+        if (game.stillTicks() < STILL_TICKS) {
+            stableTicks = 0;
+            if (ticks > STILL_TIMEOUT_TICKS) {
+                fail("player moved while the menu was open");
+            }
             return;
         }
         // The server's inventory updates for the previous click must land before counting.

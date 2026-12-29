@@ -1,13 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "mc1hbamboo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "mc1h Bamboo Compressor",
   "description": "SkyMine (mc.gameup.ir): converts bamboo to compressed and essence through /tabdil when the inventory is full.",
   "environment": "client",
   "entrypoints": {
     "client": ["ir.mc1h.bamboo.BambooClient"]
   },
+  "mixins": ["mc1hbamboo.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "1.21.11",

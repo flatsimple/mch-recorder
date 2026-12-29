@@ -23,10 +23,13 @@ final class McGame implements Converter.Game {
     private final RunLog log;
     private final Settings settings;
 
-    McGame(Minecraft client, RunLog log, Settings settings) {
+    private final Companions companions;
+
+    McGame(Minecraft client, RunLog log, Settings settings, Companions companions) {
         this.client = client;
         this.log = log;
         this.settings = settings;
+        this.companions = companions;
     }
 
     private AbstractContainerScreen<?> serverMenuScreen() {
@@ -41,6 +44,16 @@ final class McGame implements Converter.Game {
     @Override
     public boolean screenOpen() {
         return client.screen != null;
+    }
+
+    @Override
+    public int stillTicks() {
+        return companions.stillTicks();
+    }
+
+    @Override
+    public boolean eating() {
+        return companions.eating();
     }
 
     @Override
