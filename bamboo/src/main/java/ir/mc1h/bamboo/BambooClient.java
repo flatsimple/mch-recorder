@@ -31,6 +31,13 @@ public final class BambooClient implements ClientModInitializer {
                 && self.companions.holdAutoEat(self.converter.running());
     }
 
+    /** Asked by the macro mixin: hold this playback tick while converting or eating. */
+    public static boolean holdMacro(Object module) {
+        BambooClient self = instance;
+        return self != null && self.converter != null
+                && self.companions.holdMacro(module, self.converter.running());
+    }
+
     /** Called every rendered frame by the mouse mixin. */
     public static void onFrame() {
         BambooClient self = instance;

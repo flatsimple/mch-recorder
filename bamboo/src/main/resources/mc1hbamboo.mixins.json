@@ -3,7 +3,8 @@
   "package": "ir.mc1h.bamboo.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": ["AutoEatMixin",
-    "MouseHandlerMixin"],
+    "MouseHandlerMixin",
+    "MacroMixin"],
   "injectors": {
     "defaultRequire": 1
   }

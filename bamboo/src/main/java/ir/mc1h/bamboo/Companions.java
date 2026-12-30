@@ -1,9 +1,10 @@
 package ir.mc1h.bamboo;
 
+import java.lang.reflect.Field;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
-/** Coordinates Baritone and Pameska's Auto Eat with the converter. */
+/** Coordinates Baritone and Pameska's Auto Eat and macro with the converter. */
 final class Companions {
     private static final double STILL_DISTANCE = 0.003;
     private static final int RESUME_DELAY_TICKS = 5;
@@ -14,6 +15,8 @@ final class Companions {
     private final RunLog log;
     private final Baritone baritone;
     private final AutoEat autoEat;
+    private final MacroGate macro = new MacroGate();
+    private boolean macroHeld;
     private Vec3 lastPosition;
     private int stillTicks;
     private int resumeDelay;
@@ -48,10 +51,38 @@ final class Companions {
         return converting || foodPause && baritone.present() && stillTicks < Converter.STILL_TICKS;
     }
 
+    /** Asked before every tick of Pameska's macro playback. */
+    boolean holdMacro(Object module, boolean converting) {
+        if (client.player == null) {
+            return false;
+        }
+        boolean grounded = client.player.onGround() || client.player.isInWater()
+                || client.player.getAbilities().flying || client.player.onClimbable();
+        boolean hold = macro.hold(converting || foodPause || resumeDelay > 0, grounded);
+        if (hold != macroHeld) {
+            macroHeld = hold;
+            log.add((hold ? "macro paused at frame " : "macro resumed at frame ") + frame(module));
+        }
+        return hold;
+    }
+
+    private static String frame(Object module) {
+        try {
+            Field index = module.getClass().getDeclaredField("idx");
+            index.setAccessible(true);
+            return String.valueOf(index.getInt(module));
+        } catch (ReflectiveOperationException e) {
+            return "?";
+        }
+    }
+
     void beforeConverter(boolean converting) {
         Vec3 position = client.player.position();
+        // A macro may stand and hold attack, so standing only counts once it is paused.
         boolean still = lastPosition != null && position.distanceTo(lastPosition) < STILL_DISTANCE
-                && !(baritone.working() && client.gameMode.isDestroying());
+                && !(baritone.working() && client.gameMode.isDestroying())
+                && !macro.moving();
+        macro.tick();
         lastPosition = position;
         stillTicks = still ? stillTicks + 1 : 0;
 
@@ -98,6 +129,8 @@ final class Companions {
         ignoreFood = 0;
         foodPause = false;
         paused = false;
+        macro.reset();
+        macroHeld = false;
         baritone.setPaused(false);
     }
 }

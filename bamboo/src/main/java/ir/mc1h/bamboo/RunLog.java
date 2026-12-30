@@ -23,6 +23,6 @@ final class RunLog {
     }
 
     String text() {
-        return "mc1h-bamboo 1.2.0\n" + String.join("\n", lines);
+        return "mc1h-bamboo 1.3.0\n" + String.join("\n", lines);
     }
 }
